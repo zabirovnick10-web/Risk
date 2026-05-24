@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Реестр рисков — предпроектный анализ участка</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #F5F3EE;
+    --bg2: #ECEAE4;
+    --bg3: #E2DFD8;
+    --ink: #1A1814;
+    --ink2: #5A5750;
+    --ink3: #9B9890;
+    --accent: #C1440E;
+    --accent-bg: #FAE9E2;
+    --gold: #B8860B;
+    --gold-bg: #FAF3DC;
+    --green: #2D6A2D;
+    --green-bg: #E6F2E6;
+    --blue: #1A4A7A;
+    --blue-bg: #E2EDF7;
+    --border: #D8D5CE;
+    --border2: #C8C5BC;
+    --shadow: 0 2px 8px rgba(0,0,0,.08);
+    --r: 6px;
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 24px 20px 48px;
+  }
+
+  /* HEADER */
+  .page-header {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 14px;
+    margin-bottom: 24px;
+  }
+  .page-header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    margin-bottom: 4px;
+  }
+  .page-header p {
+    font-size: 12px;
+    color: var(--ink2);
+    font-family: var(--mono);
+  }
+
+  /* FILTER PANEL */
+  .filter-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .filter-panel-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink2);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .filter-panel-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .filter-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .filter-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .filter-row-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink2);
+    white-space: nowrap;
+    padding-top: 5px;
+    min-width: 140px;
+    font-family: var(--mono);
+  }
+  .filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    font-size: 11px;
+    padding: 4px 11px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: var(--bg);
+    color: var(--ink2);
+    cursor: pointer;
+    transition: all .15s;
+    font-family: var(--font);
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .chip:hover { border-color: var(--ink); color: var(--ink); }
+  .chip.on {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+    font-weight: 500;
+  }
+  .chip.on.accent { background: var(--accent); border-color: var(--accent); }
+
+  /* ACTIVE FILTERS SUMMARY */
+  .active-summary {
+    display: none;
+    background: var(--accent-bg);
+    border: 1px solid #E8C0B0;
+    border-radius: var(--r);
+    padding: 8px 14px;
+    margin-bottom: 14px;
+    font-size: 11px;
+    color: var(--accent);
+    font-family: var(--mono);
+    align-items: center;
+    gap: 10px;
+  }
+  .active-summary.show { display: flex; }
+  .clear-btn {
+    margin-left: auto;
+    font-size: 11px;
+    padding: 2px 10px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: var(--font);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* CAT FILTER BAR */
+  .cat-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    align-items: center;
+  }
+  .cat-bar-label {
+    font-size: 11px;
+    color: var(--ink3);
+    font-family: var(--mono);
+    margin-right: 2px;
+  }
+
+  /* SORT + COUNT ROW */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .toolbar-label { font-size: 11px; color: var(--ink2); font-family: var(--mono); }
+  .sort-select {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: var(--r);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    cursor: pointer;
+  }
+  .count-badge {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--ink3);
+    font-family: var(--mono);
+  }
+
+  /* TOP-10 BANNER */
+  .top10-banner {
+    background: var(--accent-bg);
+    border: 1px solid #E8C0B0;
+    border-radius: var(--r);
+    padding: 8px 14px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    color: var(--accent);
+    display: none;
+    font-family: var(--mono);
+  }
+  .top10-banner.show { display: block; }
+
+  /* TABLE */
+  .risk-table { width: 100%; border-collapse: collapse; }
+  .risk-table th {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink2);
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 2px solid var(--border2);
+    background: var(--bg);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    position: sticky;
+    top: 0;
+    font-family: var(--mono);
+  }
+  .risk-table th:hover { color: var(--ink); }
+  .risk-table th .si { margin-left: 3px; opacity: .35; font-size: 9px; }
+  .risk-table th.sorted .si { opacity: 1; }
+
+  .risk-table td {
+    font-size: 12px;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--ink);
+  }
+  .risk-table tr.top10 td:first-child { border-left: 3px solid var(--accent); }
+  .risk-table tr.data-row:hover td { background: var(--bg2); cursor: pointer; }
+
+  .risk-name { font-weight: 500; font-size: 12px; margin-bottom: 3px; }
+  .risk-desc { font-size: 11px; color: var(--ink2); line-height: 1.45; }
+
+  /* BADGES */
+  .cat-badge {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 10px;
+    display: inline-block;
+    white-space: nowrap;
+    font-family: var(--mono);
+  }
+  .cat-grad { background: #EEEDFE; color: #3C3489; }
+  .cat-jur  { background: var(--blue-bg); color: var(--blue); }
+  .cat-zem  { background: var(--gold-bg); color: var(--gold); }
+  .cat-inf  { background: var(--green-bg); color: var(--green); }
+  .cat-soc  { background: #FBEAF0; color: #72243E; }
+  .cat-eco  { background: #E1F5EE; color: #085041; }
+  .cat-ryn  { background: #FAECE7; color: #993C1D; }
+  .cat-ops  { background: #F1EFE8; color: #444441; }
+
+  .prob-pill {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 10px;
+    display: inline-block;
+    white-space: nowrap;
+    letter-spacing: .03em;
+    font-family: var(--mono);
+  }
+  .high { background: #FCEBEB; color: #791F1F; }
+  .mid  { background: #FAEEDA; color: #633806; }
+  .low  { background: #EAF3DE; color: #27500A; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .tag {
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    color: var(--ink2);
+    background: var(--bg);
+    font-family: var(--mono);
+    font-weight: 500;
+  }
+  .tag.mcd  { border-color: #A0C4FF; color: #1A3A6A; background: #E8F2FF; }
+  .tag.com  { border-color: #FFB347; color: #7A3A00; background: #FFF3E0; }
+  .tag.mix  { border-color: #B5EAD7; color: var(--green); background: var(--green-bg); }
+  .tag.sml  { border-color: var(--border2); color: var(--ink3); background: var(--bg2); }
+  .tag.big  { border-color: #C05000; color: #C05000; background: #FFF0E8; }
+  .tag.cen  { border-color: #7B68EE; color: #3C1A8E; background: #EFEDFF; }
+  .tag.per  { border-color: #20B2AA; color: #0A5055; background: #E0F7F5; }
+  .tag.sub  { border-color: #888; color: #444; background: #F0F0F0; }
+  .tag.exp  { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+
+  /* EXPAND ROW */
+  .exp-row td { background: var(--bg2) !important; padding: 0 10px; }
+  .exp-content { display: none; padding: 10px 0 12px; }
+  .exp-row.open .exp-content { display: block; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .detail-item {
+    background: var(--bg);
+    border-radius: var(--r);
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+  }
+  .detail-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    margin-bottom: 4px;
+    font-family: var(--mono);
+  }
+  .detail-val { font-size: 11px; color: var(--ink); line-height: 1.5; }
+  .boost-note {
+    margin-top: 8px;
+    padding: 7px 10px;
+    background: var(--accent-bg);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--r) var(--r) 0;
+    font-size: 10px;
+    color: var(--accent);
+    line-height: 1.5;
+    font-family: var(--mono);
+  }
+
+  .top10-star { color: var(--accent); margin-right: 3px; }
+  .from-exp {
+    font-size: 9px;
+    background: var(--accent-bg);
+    color: var(--accent);
+    padding: 1px 6px;
+    border-radius: 8px;
+    margin-left: 6px;
+    font-family: var(--mono);
+    font-weight: 500;
+  }
+  .no-results {
+    text-align: center;
+    padding: 40px;
+    color: var(--ink3);
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+  .elevated-chip {
+    font-size: 9px;
+    background: #FCEBEB;
+    color: #791F1F;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-weight: 600;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  /* Divider between filter groups */
+  .filter-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 0;
+  }
+
+  /* EDIT BUTTONS */
+  .edit-action-btn {
+    font-size: 12px;
+    font-weight: 500;
+    font-family: var(--font);
+    padding: 6px 14px;
+    border-radius: var(--r);
+    border: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .edit-action-btn:hover { background: var(--accent); border-color: var(--accent); }
+  .edit-action-btn.secondary { background: transparent; color: var(--ink); }
+  .edit-action-btn.secondary:hover { background: var(--ink); color: var(--bg); }
+
+  /* ROW EDIT/DELETE CONTROLS */
+  .row-actions {
+    display: none;
+    gap: 4px;
+  }
+  .data-row:hover .row-actions { display: flex; }
+  .row-btn {
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    background: var(--bg);
+    color: var(--ink2);
+    cursor: pointer;
+    transition: all .12s;
+    white-space: nowrap;
+  }
+  .row-btn:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .row-btn.del:hover { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,24,20,.55);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+  }
+  .modal h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    letter-spacing: -.01em;
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink2);
+    font-family: var(--mono);
+  }
+  .form-input, .form-select, .form-textarea {
+    font-family: var(--font);
+    font-size: 12px;
+    padding: 7px 10px;
+    border: 1px solid var(--border2);
+    border-radius: var(--r);
+    background: var(--bg);
+    color: var(--ink);
+    width: 100%;
+    transition: border-color .15s;
+    outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--ink);
+  }
+  .form-textarea { resize: vertical; min-height: 60px; line-height: 1.5; }
+
+  .form-checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .form-check-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--ink2);
+    cursor: pointer;
+    padding: 3px 8px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    transition: all .12s;
+    font-family: var(--mono);
+  }
+  .form-check-label:has(input:checked) {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  .form-check-label input { display: none; }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-cancel {
+    font-size: 12px;
+    font-family: var(--font);
+    padding: 7px 16px;
+    border-radius: var(--r);
+    border: 1px solid var(--border2);
+    background: var(--bg2);
+    color: var(--ink2);
+    cursor: pointer;
+  }
+  .btn-cancel:hover { border-color: var(--ink); color: var(--ink); }
+  .btn-save {
+    font-size: 12px;
+    font-family: var(--font);
+    font-weight: 500;
+    padding: 7px 20px;
+    border-radius: var(--r);
+    border: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+    cursor: pointer;
+  }
+  .btn-save:hover { background: var(--accent); border-color: var(--accent); }
+
+  /* CONFIRM DIALOG */
+  .confirm-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,24,20,.55);
+    z-index: 1100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .confirm-overlay.open { display: flex; }
+  .confirm-box {
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    padding: 22px 24px;
+    max-width: 360px;
+    width: 100%;
+  }
+  .confirm-box h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .confirm-box p { font-size: 12px; color: var(--ink2); margin-bottom: 18px; line-height: 1.5; }
+  .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .btn-confirm-del {
+    font-size: 12px; font-family: var(--font); font-weight: 500;
+    padding: 6px 16px; border-radius: var(--r);
+    border: 1.5px solid var(--accent); background: var(--accent); color: white; cursor: pointer;
+  }
+  .btn-confirm-del:hover { opacity: .85; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 12px;
+    font-family: var(--mono);
+    padding: 10px 16px;
+    border-radius: var(--r);
+    z-index: 2000;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all .25s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 640px) {
+    .detail-grid { grid-template-columns: 1fr; }
+    .risk-table td:nth-child(3), .risk-table th:nth-child(3) { display: none; }
+    .filter-row { flex-direction: column; gap: 6px; }
+    .filter-row-label { min-width: unset; padding-top: 0; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <h1>Реестр рисков — предпроектный анализ участка</h1>
+      <p>Девелопер МКД / коммерция · Пермь и Пермский край · нажмите строку для деталей</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-shrink:0;padding-top:2px">
+      <button class="edit-action-btn" onclick="openAddModal()">+ Добавить риск</button>
+      <button class="edit-action-btn secondary" onclick="exportHTML()" title="Скачать HTML с вашими изменениями">⬇ Сохранить файл</button>
+    </div>
+  </div>
+</div>
+
+<!-- SMART FILTER PANEL -->
+<div class="filter-panel">
+  <div class="filter-panel-title">Параметры участка</div>
+  <div class="filter-groups">
+
+    <!-- 1. Назначение -->
+    <div class="filter-row">
+      <div class="filter-row-label">① Назначение</div>
+      <div class="filter-chips" id="chips-dest">
+        <button class="chip on" data-group="dest" data-val="all" onclick="setFilter('dest','all',this)">Любое</button>
+        <button class="chip" data-group="dest" data-val="mcd" onclick="setFilter('dest','mcd',this)">МКД</button>
+        <button class="chip" data-group="dest" data-val="com" onclick="setFilter('dest','com',this)">Коммерция</button>
+        <button class="chip" data-group="dest" data-val="mix" onclick="setFilter('dest','mix',this)">МКД + коммерция</button>
+      </div>
+    </div>
+
+    <div class="filter-divider"></div>
+
+    <!-- 2. Площадь -->
+    <div class="filter-row">
+      <div class="filter-row-label">② Площадь участка</div>
+      <div class="filter-chips" id="chips-area">
+        <button class="chip on" data-group="area" data-val="all" onclick="setFilter('area','all',this)">Любая</button>
+        <button class="chip" data-group="area" data-val="sm" onclick="setFilter('area','sm',this)">&lt; 0.5 га</button>
+        <button class="chip" data-group="area" data-val="md" onclick="setFilter('area','md',this)">0.5–2 га</button>
+        <button class="chip" data-group="area" data-val="lg" onclick="setFilter('area','lg',this)">2–10 га</button>
+        <button class="chip" data-group="area" data-val="xl" onclick="setFilter('area','xl',this)">&gt; 10 га</button>
+      </div>
+    </div>
+
+    <div class="filter-divider"></div>
+
+    <!-- 3. Расположение -->
+    <div class="filter-row">
+      <div class="filter-row-label">③ Расположение</div>
+      <div class="filter-chips" id="chips-loc">
+        <button class="chip on" data-group="loc" data-val="all" onclick="setFilter('loc','all',this)">Любое</button>
+        <button class="chip" data-group="loc" data-val="cen" onclick="setFilter('loc','cen',this)">Центр / сложившийся район</button>
+        <button class="chip" data-group="loc" data-val="per" onclick="setFilter('loc','per',this)">Периферия / окраина</button>
+        <button class="chip" data-group="loc" data-val="sub" onclick="setFilter('loc','sub',this)">Пригород / область</button>
+      </div>
+    </div>
+
+    <div class="filter-divider"></div>
+
+    <!-- 4. История участка -->
+    <div class="filter-row">
+      <div class="filter-row-label">④ История участка</div>
+      <div class="filter-chips" id="chips-hist">
+        <button class="chip on" data-group="hist" data-val="all" onclick="setFilter('hist','all',this)">Любая</button>
+        <button class="chip" data-group="hist" data-val="ind" onclick="setFilter('hist','ind',this)">Промышленная / заводская</button>
+        <button class="chip" data-group="hist" data-val="res" onclick="setFilter('hist','res',this)">Жилая (ветхое жильё)</button>
+        <button class="chip" data-group="hist" data-val="grn" onclick="setFilter('hist','grn',this)">Greenfield / чистое поле</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ACTIVE FILTER SUMMARY -->
+<div class="active-summary" id="active-summary">
+  <span id="active-text"></span>
+  <button class="clear-btn" onclick="clearAllFilters()">Сбросить все</button>
+</div>
+
+<!-- CAT FILTER BAR -->
+<div class="cat-bar">
+  <span class="cat-bar-label">Категория:</span>
+  <button class="chip on" data-group="cat" data-val="all" onclick="setFilter('cat','all',this)">Все</button>
+  <button class="chip" data-group="cat" data-val="grad" onclick="setFilter('cat','grad',this)">Градостроительные</button>
+  <button class="chip" data-group="cat" data-val="jur" onclick="setFilter('cat','jur',this)">Юридические</button>
+  <button class="chip" data-group="cat" data-val="zem" onclick="setFilter('cat','zem',this)">Земельно-правовые</button>
+  <button class="chip" data-group="cat" data-val="inf" onclick="setFilter('cat','inf',this)">Инфраструктурные</button>
+  <button class="chip" data-group="cat" data-val="soc" onclick="setFilter('cat','soc',this)">Социальные</button>
+  <button class="chip" data-group="cat" data-val="eco" onclick="setFilter('cat','eco',this)">Экологические</button>
+  <button class="chip" data-group="cat" data-val="ryn" onclick="setFilter('cat','ryn',this)">Рыночные</button>
+  <button class="chip" data-group="cat" data-val="ops" onclick="setFilter('cat','ops',this)">Операционные</button>
+  <button class="chip" data-group="cat" data-val="top10" onclick="setFilter('cat','top10',this)">⚠ Топ-10</button>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <span class="toolbar-label">Сортировка:</span>
+  <select class="sort-select" onchange="sortBy(this.value)">
+    <option value="prob">По вероятности</option>
+    <option value="boost">По актуальности для фильтров</option>
+    <option value="cat">По категории</option>
+    <option value="num">По номеру</option>
+  </select>
+  <span class="count-badge" id="count-badge"></span>
+</div>
+
+<!-- TOP10 BANNER -->
+<div class="top10-banner" id="t10banner">⚠ Топ-10 наиболее критичных рисков на этапе инициации</div>
+
+<table class="risk-table">
+  <thead>
+    <tr>
+      <th style="width:28px">#</th>
+      <th>Риск</th>
+      <th style="width:130px">Категория</th>
+      <th style="width:85px">Вероятность</th>
+    </tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+<div id="no-results" class="no-results" style="display:none">Нет рисков по выбранным фильтрам</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+// Each risk has:
+//   dest: which purpose it applies to: [] = all, ['mcd'], ['com'], ['mcd','com']
+//   area_boost: which area sizes elevate this risk: ['lg','xl'] etc
+//   loc_boost: ['cen','per','sub']
+//   hist_boost: ['ind','res','grn']
+//   boost_note: text to show when boosted
+
+const RISKS = [
+  {id:1,cat:'grad',top:true,prob:'high',
+   name:'Нахождение участка в ЗОУИТ',
+   short:'Участок полностью или частично в зоне с особыми условиями использования территорий (санзона ж/д, ЛЭП, трубопровод, аэропорт и др.)',
+   cause:'Несоответствие данных ЕГРН и фактических охранных зон; неактуальные сведения в ИСОГД; зоны не всегда нанесены на публичную кадастровую карту',
+   cons:'Полная невозможность строительства жилья или критическое сокращение пятна застройки; признание ГПЗУ выданного с ошибкой; потеря аванса/задатка при отказе от сделки',
+   from_exp:true,
+   dest:[],
+   area_boost:['lg','xl'], boost_note_area:'Крупные участки чаще пересекают несколько зон с разными охранными ограничениями.',
+   loc_boost:['per','sub'], boost_note_loc:'На периферии чаще встречаются незафиксированные зоны ЛЭП, газопроводов, аэропортовых ограничений.',
+   hist_boost:['ind'], boost_note_hist:'Промышленные территории окружены санитарными зонами предприятий.'
+  },
+  {id:2,cat:'grad',top:true,prob:'high',
+   name:'Несоответствие ВРИ участка проектной функции',
+   short:'Вид разрешённого использования ЗУ не допускает размещение МКД или коммерции; вспомогательный ВРИ требует условно разрешённого',
+   cause:'ПЗЗ приняты давно и не пересматривались; продавец скрывает ограничения; участок в зоне ИЖС, ЛПХ, производственной',
+   cons:'Необходимость процедуры изменения ВРИ (публичные слушания, до 6–18 мес.); риск отказа; дополнительные затраты 500 тыс.–3 млн руб.',
+   dest:[], area_boost:[], loc_boost:['sub'], boost_note_loc:'В пригородных и сельских территориях ВРИ чаще не адаптирован под городское строительство.',
+   hist_boost:['ind','grn'], boost_note_hist:'Промзоны имеют производственный ВРИ, а greenfield нередко значится как сельхозназначение.'
+  },
+  {id:3,cat:'grad',top:true,prob:'high',
+   name:'Изменение градостроительной концепции района',
+   short:'После покупки участка в ГП или ПЗЗ вносятся изменения: пешеходная зона, редевелопмент, снижение этажности, изменение функционального зонирования',
+   cause:'Нестабильность градостроительных решений в Перми; политические решения; утверждение нового МФО или КРТ',
+   cons:'Невозможность реализации проектного решения; потеря транспортной доступности; затраты на изменение концепции',
+   from_exp:true,
+   dest:[], area_boost:['lg','xl'], boost_note_area:'Крупные участки чаще попадают в зоны КРТ и масштабного перепланирования.',
+   loc_boost:['cen'], boost_note_loc:'В центральных районах ревизия градостроительных документов происходит чаще под давлением общественности.',
+   hist_boost:[]
+  },
+  {id:4,cat:'grad',prob:'high',
+   name:'Предельные параметры застройки не позволяют реализовать экономику проекта',
+   short:'Действующие ПЗЗ устанавливают предельную высотность, КЗУ, отступы, которые делают проект нерентабельным',
+   cause:'Зона малоэтажной застройки; предельная высота 9–12 эт. при необходимой 17–24; норма озеленения >40%',
+   cons:'Выход сниженный относительно планируемого; необходимость отклонения от предельных параметров (публичные слушания); ухудшение ТЭП',
+   dest:['mcd','mix'], area_boost:['sm'], boost_note_area:'На малых участках предельные отступы особенно сильно сокращают пятно застройки.',
+   loc_boost:['cen'], boost_note_loc:'В центре плотность застройки регулируется жёстче, исторические зоны имеют ограничения по высоте.',
+   hist_boost:[]
+  },
+  {id:5,cat:'grad',prob:'mid',
+   name:'Отсутствие утверждённого ППТ/ПМТ при требовании его наличия',
+   short:'Для застройки квартала или территории >10 га требуется проект планировки территории, который не утверждён',
+   cause:'Сложные территории: редевелопмент промзон, застройка кварталом, КРТ; отсутствие ППТ блокирует выдачу ГПЗУ',
+   cons:'Задержка начала проектирования на 1–3 года; дополнительные затраты на разработку и согласование ППТ; неопределённость параметров',
+   dest:[], area_boost:['lg','xl'], boost_note_area:'Именно при площади >10 га возникает обязательное требование ППТ.',
+   loc_boost:[], hist_boost:['ind'], boost_note_hist:'Промышленные территории под редевелопмент почти всегда требуют ППТ.'
+  },
+  {id:6,cat:'grad',prob:'mid',
+   name:'Несоответствие схемам территориального планирования',
+   short:'Участок находится в зоне планируемого размещения объектов федерального/регионального значения (дорога, объект инфраструктуры)',
+   cause:'Нанесение новых объектов в СТП без уведомления правообладателей; планы развития агломерации',
+   cons:'Риск изъятия участка; ограничения по капитальному строительству; снижение стоимости при оценке',
+   dest:[], area_boost:['lg','xl'], boost_note_area:'Крупные участки с большей вероятностью попадают под трассировку новых объектов инфраструктуры.',
+   loc_boost:['per','sub'], boost_note_loc:'Периферийные территории активно включаются в новые планы трасс, обходных дорог, объектов.',
+   hist_boost:[]
+  },
+  {id:7,cat:'grad',prob:'mid',
+   name:'Сложности с публичными слушаниями по отклонению параметров',
+   short:'Отклонение от предельных параметров застройки требует публичных слушаний, результат которых непредсказуем',
+   cause:'Активность местных жителей, НКО, депутатов; информационные кампании против застройки; прецеденты отказов',
+   cons:'Отказ в отклонении; затягивание сроков на 6–12 месяцев; репутационные потери',
+   dest:[], area_boost:[], loc_boost:['cen'], boost_note_loc:'В центральных районах гражданская активность выше, слушания привлекают больше участников.',
+   hist_boost:[]
+  },
+  {id:8,cat:'jur',top:true,prob:'high',
+   name:'Обременения и ограничения, не отражённые в ЕГРН',
+   short:'Договорные сервитуты, залоги, права третьих лиц, фактические обременения, не прошедшие госрегистрацию',
+   cause:'Техническая ошибка регистратора; умысел продавца; незарегистрированные договоры аренды >1 года; корпоративные залоги',
+   cons:'Оспаривание сделки; невозможность распоряжаться участком; претензии со стороны третьих лиц',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:['ind','res'],
+   boost_note_hist:'Промышленные и жилые территории с длинной историей накапливают незарегистрированные ограничения.'
+  },
+  {id:9,cat:'jur',top:true,prob:'high',
+   name:'Оспариваемый или нечистый правовой титул',
+   short:'Цепочка сделок содержит слабые звенья: банкротные оспаривания, недействительные решения органов власти, спорное приватизированное имущество',
+   cause:'Участки с промышленным прошлым; многоступенчатые перепродажи; участки, выделённые из муниципальной собственности с нарушениями',
+   cons:'Признание сделки недействительной; виндикационные иски; блокировка строительства',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:['ind','res'],
+   boost_note_hist:'Промышленные территории советской эпохи и участки с ветхим жильём имеют наибольшее количество слабых звеньев в цепочке прав.'
+  },
+  {id:10,cat:'jur',prob:'high',
+   name:'Арест или запрет на регистрационные действия',
+   short:'На момент проведения сделки на участок наложен арест по долгам продавца или в рамках уголовного дела',
+   cause:'Долги продавца перед кредиторами; исполнительное производство; обеспечительные меры в арбитражном суде',
+   cons:'Невозможность регистрации перехода права; потеря аванса при несостоятельности продавца',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:['ind'], boost_note_hist:'Бывшие предприятия чаще имеют долговые обязательства и исполнительные производства.'
+  },
+  {id:11,cat:'jur',prob:'mid',
+   name:'Корпоративные риски продавца — юридического лица',
+   short:'Сделка крупная или с заинтересованностью, требует одобрения органов управления продавца; продавец в предбанкротном состоянии',
+   cause:'Нарушение устава/закона об ООО или АО при сделке; оспоримость по ст. 45–46 Закона об ООО',
+   cons:'Признание сделки недействительной по иску участника/акционера или конкурсного управляющего',
+   dest:[], area_boost:['lg','xl'], boost_note_area:'Крупные участки чаще принадлежат юридическим лицам, для которых сделка является крупной.',
+   loc_boost:[], hist_boost:['ind'], boost_note_hist:'Промышленные активы, как правило, принадлежат юрлицам с корпоративными рисками.'
+  },
+  {id:12,cat:'jur',prob:'mid',
+   name:'Разрыв между кадастровыми и фактическими границами',
+   short:'Задокументированные границы участка не соответствуют фактическому землепользованию: самозахваты, пересечения с соседними ЗУ, ошибки межевания',
+   cause:'Ошибки кадастровых инженеров; давность межевания (до 2010–12 гг.); неоформленные разделы/объединения',
+   cons:'Уменьшение реально используемой площади; споры с соседями; затраты на повторное межевание',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:['res'], boost_note_hist:'В кварталах с частным сектором и ветхим жильём межевание часто не актуализировалось десятилетиями.'
+  },
+  {id:13,cat:'zem',top:true,prob:'high',
+   name:'Наличие ветхого и аварийного жилья на участке',
+   short:'На участке или в его границах расположены МКД/частные дома под расселением или подлежащие сносу',
+   cause:'Приобретение участка с обременением — обязательством расселения; неверная оценка объёма и сроков расселения',
+   cons:'Многолетние переговоры с жильцами (3–7 лет); юридические споры; стоимость расселения в разы превышает оценку; финансовые потери',
+   from_exp:true,
+   dest:[], area_boost:[], loc_boost:['cen'], boost_note_loc:'В центральных районах стоимость расселения кратно выше рыночных цен из-за претензий жильцов.',
+   hist_boost:['res'], boost_note_hist:'Характерный риск именно для участков с историей жилой застройки.'
+  },
+  {id:14,cat:'zem',prob:'high',
+   name:'Несформированный земельный участок',
+   short:'Участок не сформирован как самостоятельный объект; продаётся доля в праве, право аренды на часть территории, или земля не размежёвана',
+   cause:'Советское наследие промышленных территорий; несколько правообладателей; часть земли в муниципальной аренде',
+   cons:'Невозможность получить ГПЗУ до формирования ЗУ; затраты на межевание, раздел, объединение; неопределённость сроков',
+   dest:[], area_boost:['lg','xl'], boost_note_area:'Большие участки чаще состоят из множества несформированных кусков с разными правообладателями.',
+   loc_boost:[], hist_boost:['ind'], boost_note_hist:'Промышленные территории советской эпохи редко имеют корректное кадастровое формирование.'
+  },
+  {id:15,cat:'zem',prob:'mid',
+   name:'Множественность правообладателей (долевая собственность)',
+   short:'Участок принадлежит нескольким физическим или юридическим лицам; необходимость консолидации долей',
+   cause:'Наследственные доли; раздел имущества; паевые права советской эпохи',
+   cons:'Один из сособственников блокирует сделку; судебный выкуп доли; занижение цены одним из продавцов',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:['ind','res'],
+   boost_note_hist:'Как промышленные активы, так и старые жилые дворы нередко принадлежат множеству лиц.'
+  },
+  {id:16,cat:'zem',prob:'mid',
+   name:'Права аренды с обременительными условиями или краткий срок',
+   short:'Участок продаётся как право аренды у государства с оставшимся сроком менее 3–5 лет или обременительными условиями договора',
+   cause:'Переуступка аренды с сохранением обязательств по целевому использованию; муниципальные торги с условием строительства',
+   cons:'Риск непродления аренды; штрафные санкции за нецелевое использование; необходимость выкупа в собственность',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:[]
+  },
+  {id:17,cat:'zem',prob:'mid',
+   name:'Наличие бесхозных объектов и самостроя на участке',
+   short:'На участке находятся объекты недвижимости без правообладателей, самовольные постройки, брошенные здания без правоустанавливающих документов',
+   cause:'Промышленное прошлое; незавершённое строительство; фактическое владение без правового оформления',
+   cons:'Необходимость признания постройки самостроем и сноса через суд (18–36 мес.); дополнительные затраты на снос',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:['ind'], boost_note_hist:'Брошенные здания и самострой — типичная черта бывших промышленных территорий.'
+  },
+  {id:18,cat:'inf',top:true,prob:'high',
+   name:'Дефицит мощностей инженерных сетей',
+   short:'Отсутствие возможности технологического присоединения к электросетям, тепловым сетям, водоснабжению и водоотведению в требуемых объёмах',
+   cause:'Исчерпание пропускной способности существующих сетей; необходимость строительства новых источников; отказ РСО в ТП',
+   cons:'Необходимость строительства собственных источников или участие в финансировании развития инфраструктуры; удорожание проекта на 50–200 млн руб.',
+   dest:[], area_boost:['lg','xl'], boost_note_area:'Чем крупнее участок — тем выше нагрузка и вероятнее дефицит мощностей.',
+   loc_boost:['per','sub'], boost_note_loc:'Периферийные районы имеют изношенные и недостаточно мощные сети.',
+   hist_boost:[]
+  },
+  {id:19,cat:'inf',prob:'high',
+   name:'Отсутствие транспортной доступности или единственный подъезд',
+   short:'К участку нет подъездной дороги, соответствующей нормативам; единственный въезд через чужой участок или технические территории',
+   cause:'Тупиковые кварталы; промышленные зоны; изменение планировки дорог; участок окружён другими собственниками',
+   cons:'Невозможность согласовать СП (подъезд пожарных машин); дополнительные затраты на прокладку дороги; зависимость от третьих лиц',
+   dest:[], area_boost:[], loc_boost:['per','sub'], boost_note_loc:'Периферийные и пригородные территории часто не имеют нормативных подъездов.',
+   hist_boost:['ind'], boost_note_hist:'Промзоны нередко не имеют публичных дорог — только ведомственные.'
+  },
+  {id:20,cat:'inf',prob:'mid',
+   name:'Высокая стоимость или дальность прокладки инженерных сетей',
+   short:'Точки подключения расположены далеко от участка; необходимость прокладки сетей через чужие участки или дороги',
+   cause:'Незастроенные территории на периферии города; промышленные зоны без жилой инфраструктуры',
+   cons:'Существенное удорожание проекта (10–30% от стоимости строительства); проблемы с разрешениями на земляные работы',
+   dest:[], area_boost:[], loc_boost:['per','sub'], boost_note_loc:'На периферии расстояние до узлов подключения критически увеличивает затраты.',
+   hist_boost:['grn'], boost_note_hist:'Greenfield-участки могут не иметь вообще никакой инженерной инфраструктуры рядом.'
+  },
+  {id:21,cat:'inf',prob:'mid',
+   name:'Ограничения сетей, проходящих через участок',
+   short:'Через участок проходят подземные коммуникации (газ, нефтепровод, высоковольтный кабель), устанавливающие охранные зоны',
+   cause:'Устаревшие планировочные решения; бесхозные сети без документации; некорректные данные в ИСС',
+   cons:'Сокращение пятна застройки; запрет на здания над сетями; затраты на перекладку сетей (50–500 млн руб.)',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:['ind'], boost_note_hist:'Промышленные территории пронизаны многочисленными коммуникациями, часть из которых бесхозная.'
+  },
+  {id:22,cat:'inf',prob:'low',
+   name:'Недостаточная транспортная связность для коммерческого первого этажа',
+   short:'Расположение участка не обеспечивает пешеходный и транспортный трафик, необходимый для аренды коммерческих помещений',
+   cause:'Тупиковые районы; отсутствие общественного транспорта; конкуренция с крупными ТЦ поблизости',
+   cons:'Неликвидность коммерческих помещений; невозможность реализовать или сдать в аренду; недополучение выручки',
+   dest:['com','mix'],
+   area_boost:[], loc_boost:['per','sub'], boost_note_loc:'На периферии покупательский трафик критически ниже порога рентабельности стрит-ритейла.',
+   hist_boost:[]
+  },
+  {id:23,cat:'soc',top:true,prob:'high',
+   name:'Организованное противодействие жителей (общественные слушания)',
+   short:'Местные жители, ТСЖ, НКО инициируют противодействие проекту: жалобы в надзорные органы, протесты, блокирование слушаний',
+   cause:'Строительство в сложившейся жилой застройке; уплотнительная застройка; влияние на парковку, инсоляцию, детские площадки',
+   cons:'Отказ в согласовании отклонений; отзыв ГПЗУ; политическое давление на администрацию; задержки 6–24 мес.',
+   dest:[], area_boost:[], loc_boost:['cen'], boost_note_loc:'В центре и сложившихся районах плотность населения и активность жителей максимальная.',
+   hist_boost:['res'], boost_note_hist:'В кварталах с жилой застройкой соседи наиболее активно противодействуют уплотнению.'
+  },
+  {id:24,cat:'soc',prob:'mid',
+   name:'Права нанимателей и пользователей объектов на участке',
+   short:'На участке есть арендаторы коммерческих/жилых помещений, имеющие право продолжения аренды или преимущественного выкупа',
+   cause:'Действующие долгосрочные договоры аренды; права нанимателей муниципального жилья по договору соцнайма',
+   cons:'Длительное освобождение участка (1–3 года); судебные споры; компенсационные выплаты',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:['res','ind'], boost_note_hist:'Жилые объекты под расселение и действующие арендаторы промпомещений — типичные случаи.'
+  },
+  {id:25,cat:'soc',prob:'mid',
+   name:'Историко-культурные и религиозные объекты поблизости',
+   short:'Вблизи участка расположены памятники архитектуры, религиозные организации или объекты культурного наследия',
+   cause:'Пермь — исторический город с большим количеством ОКН; охранные зоны объектов культурного наследия',
+   cons:'Ограничения по высотности и внешнему виду зданий; дополнительные согласования в Минкульте; задержки 6–18 мес.',
+   dest:[], area_boost:[], loc_boost:['cen'], boost_note_loc:'Исторические ОКН сосредоточены преимущественно в центральных районах.',
+   hist_boost:[]
+  },
+  {id:26,cat:'eco',top:true,prob:'high',
+   name:'Загрязнение грунта и грунтовых вод (промышленное прошлое)',
+   short:'Участок расположен на бывшей промышленной территории; почва загрязнена нефтепродуктами, тяжёлыми металлами, химикатами',
+   cause:'Пермь — промышленный город с советским наследием; бывшие заводы, склады ГСМ, химические предприятия',
+   cons:'Обязательная рекультивация (50–500 млн руб.); запрет строительства жилья до устранения; уголовные риски по экологии',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:['ind'], boost_note_hist:'Критический риск именно для бывших промышленных территорий.'
+  },
+  {id:27,cat:'eco',prob:'high',
+   name:'Наличие несанкционированных свалок и токсичных отходов',
+   short:'На участке или рядом расположены несанкционированные свалки, накопленный экологический ущерб',
+   cause:'Длительное бесхозное использование территории; складирование строительных и промышленных отходов',
+   cons:'Затраты на вывоз и утилизацию (5–100 млн руб.); административные штрафы; задержки строительства',
+   dest:[], area_boost:[], loc_boost:['per','sub'], boost_note_loc:'Периферийные и пустующие территории активно используются как несанкционированные свалки.',
+   hist_boost:['ind','grn'], boost_note_hist:'Промзоны и заброшенные Greenfield-участки — типичные места несанкционированного складирования.'
+  },
+  {id:28,cat:'eco',prob:'mid',
+   name:'Сложные геологические условия (карст, просадочные грунты)',
+   short:'Под участком карстовые полости, торфяники, плывуны, высокий УГВ, мёрзлые или просадочные грунты',
+   cause:'Геологические особенности Пермского края: карстовые районы, речные террасы; отсутствие актуальных изысканий',
+   cons:'Резкое удорожание фундамента; ограничения по типу конструкций; в крайних случаях — непригодность участка',
+   dest:[], area_boost:[], loc_boost:['per','sub'], boost_note_loc:'Карстовые зоны Пермского края чаще встречаются на периферии, в пойменных территориях.',
+   hist_boost:[]
+  },
+  {id:29,cat:'eco',prob:'mid',
+   name:'Подтопление и паводковая опасность',
+   short:'Участок расположен в зоне периодического подтопления; поблизости водоёмы с паводковой активностью',
+   cause:'Пермь стоит на Каме; пойменные территории; недостаточность ливневой канализации',
+   cons:'Ограничения по Водному кодексу; необходимость дополнительных защитных мероприятий; страховые риски',
+   dest:[], area_boost:[], loc_boost:['per','sub'], boost_note_loc:'Поймы Камы и притоков расположены на периферии; пригородные участки у рек особенно уязвимы.',
+   hist_boost:[]
+  },
+  {id:30,cat:'eco',prob:'low',
+   name:'Особо охраняемые природные территории и краснокнижные виды',
+   short:'На участке или рядом выявлены краснокнижные виды растений/животных или ООПТ регионального значения',
+   cause:'Пригородные и окраинные территории; незастроенные участки с природными экосистемами',
+   cons:'Запрет строительства или его части; необходимость экологической экспертизы; перенос проекта',
+   dest:[], area_boost:[], loc_boost:['sub'], boost_note_loc:'ООПТ типичны для пригородных и лесных территорий.',
+   hist_boost:['grn'], boost_note_hist:'Greenfield-участки наиболее вероятно соприкасаются с природными охраняемыми объектами.'
+  },
+  {id:31,cat:'ryn',top:true,prob:'high',
+   name:'Переоценка рыночного спроса в конкретной локации',
+   short:'Экономика проекта строится на ценовых допущениях, не соответствующих фактическому спросу в данном микрорайоне Перми',
+   cause:'Перенос шаблонов с других локаций; игнорирование конкурирующих проектов; завышенная оценка трафика коммерции',
+   cons:'Неудовлетворительная выручка; необходимость демпинга; провал ковенантов банка при проектном финансировании',
+   dest:[], area_boost:[], loc_boost:['per','sub'], boost_note_loc:'В периферийных и пригородных районах рыночный спрос менее изучен и более волатилен.',
+   hist_boost:[]
+  },
+  {id:32,cat:'ryn',prob:'high',
+   name:'Переоценка стоимости участка относительно ТЭП',
+   short:'Цена покупки участка не позволяет достичь целевой маржинальности при реалистичных параметрах продаж',
+   cause:'Давление продавца; конкурентные предложения; неверный расчёт выхода квартир; оптимистичные прогнозы цен',
+   cons:'Хронически убыточный проект; необходимость пересматривать концепцию после покупки',
+   dest:[], area_boost:[], loc_boost:['cen'], boost_note_loc:'В центре цена земли максимальная, и погрешность в расчётах ТЭП имеет наибольшие последствия.',
+   hist_boost:['ind'], boost_note_hist:'Стоимость рекультивации и сноса часто не учитывается в цене промышленных участков.'
+  },
+  {id:33,cat:'ryn',prob:'mid',
+   name:'Конкуренция с крупными застройщиками федерального уровня',
+   short:'На рынке Перми активно работают Группа ЛСР, Брусника, Этажи, Страна Девелопмент — компании с иным масштабом скидок и финансирования',
+   cause:'Экспансия федеральных девелоперов в региональные рынки; демпинг на старте продаж',
+   cons:'Сложность конкуренции по цене; необходимость дифференциации продукта',
+   dest:['mcd','mix'], area_boost:[], loc_boost:[], hist_boost:[]
+  },
+  {id:34,cat:'ryn',prob:'mid',
+   name:'Изменение условий проектного финансирования',
+   short:'Банк ужесточает условия ПФ после покупки участка: повышает ставку, снижает лимит, требует иное наполнение счёта эскроу',
+   cause:'Изменение ключевой ставки ЦБ; ухудшение финансовых показателей компании; изменение политики конкретного банка',
+   cons:'Недостаток финансирования; необходимость собственного капитала; задержка старта строительства',
+   dest:['mcd','mix'], area_boost:['lg','xl'], boost_note_area:'Крупные проекты привлекают больший объём ПФ, поэтому изменение условий сильнее ударяет по экономике.',
+   loc_boost:[], hist_boost:[]
+  },
+  {id:35,cat:'ryn',prob:'mid',
+   name:'Снижение ипотечного спроса при отмене льготных программ',
+   short:'Проект разработан в расчёте на льготную ипотеку, которая отменяется или ограничивается до старта продаж',
+   cause:'Нестабильность государственных ипотечных программ; завершение программ после 2024 г.',
+   cons:'Резкое снижение темпов продаж; кассовый разрыв на эскроу; пересмотр планов',
+   dest:['mcd','mix'], area_boost:[], loc_boost:[], hist_boost:[]
+  },
+  {id:36,cat:'ops',prob:'high',
+   name:'Некачественная юридическая проверка участка',
+   short:'Due diligence проведена поверхностно или недобросовестным юристом; не проверены все регистры и реестры',
+   cause:'Экономия на юридическом сопровождении; нехватка опыта у юриста; ограниченный доступ к документам',
+   cons:'Все юридические риски из категорий выше реализуются; потеря всей вложенной суммы',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:[]
+  },
+  {id:37,cat:'ops',prob:'high',
+   name:'Отсутствие актуального технического обследования',
+   short:'Существующие объекты на участке не обследованы; скрытые дефекты, несущие конструкции, асбест, подземные резервуары',
+   cause:'Продавец не предоставляет доступ; экономия на обследовании; объекты выглядят нормально снаружи',
+   cons:'Затраты на снос в разы превышают оценку; задержка на 6–12 мес.; превышение бюджета',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:['ind','res'],
+   boost_note_hist:'Промышленные объекты содержат скрытые угрозы (асбест, резервуары), жилые — скрытые перестройки.'
+  },
+  {id:38,cat:'ops',prob:'mid',
+   name:'Ошибки при формировании цены участка в ТЭП',
+   short:'Расчёт ТЭП не учитывает все обязательные платежи: платёж за смену ВРИ, плата за ТП, компенсация РСО за инфраструктуру',
+   cause:'Неопытность команды; недоступность данных до покупки; оптимистичный сценарий',
+   cons:'Фактические затраты на 15–40% выше планируемых; ухудшение финансовой модели',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:[]
+  },
+  {id:39,cat:'ops',prob:'mid',
+   name:'Неверная оценка сроков получения разрешений',
+   short:'Финансовая модель строится на нереалистичных сроках ГПЗУ, ИРД, РС — без учёта административных задержек Перми',
+   cause:'Ненадёжная административная среда; коррупционные риски; перегруженность МФЦ и ИСОГД',
+   cons:'Задержка начала строительства на 6–24 мес.; замороженные деньги; штрафы по договорам',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:[]
+  },
+  {id:40,cat:'ops',prob:'low',
+   name:'Утечка информации о намерениях девелопера',
+   short:'Продавец или посредник сообщает конкурентам о проведении переговоров; конкурент перебивает предложение',
+   cause:'Небольшой рынок Перми; осведомлённость брокерского сообщества',
+   cons:'Потеря участка; вынужденное повышение цены; раскрытие стратегии',
+   dest:[], area_boost:[], loc_boost:[], hist_boost:[]
+  },
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let filters = { dest: 'all', area: 'all', loc: 'all', hist: 'all', cat: 'all' };
+let currentSort = 'prob';
+const probOrder = {high:0, mid:1, low:2};
+const catLabels = {grad:'Градостроительные',jur:'Юридические',zem:'Земельно-правовые',inf:'Инфраструктурные',soc:'Социальные',eco:'Экологические',ryn:'Рыночные',ops:'Операционные'};
+const destLabels = {all:'Любое',mcd:'МКД',com:'Коммерция',mix:'МКД + коммерция'};
+const areaLabels = {all:'Любая',sm:'< 0.5 га',md:'0.5–2 га',lg:'2–10 га',xl:'> 10 га'};
+const locLabels  = {all:'Любое',cen:'Центр',per:'Периферия',sub:'Пригород'};
+const histLabels = {all:'Любая',ind:'Промышленная',res:'Жилая (ветхое)',grn:'Greenfield'};
+
+// ─── FILTER LOGIC ─────────────────────────────────────────────────────────────
+function isDestMatch(r, dest) {
+  if (dest === 'all') return true;
+  if (!r.dest || r.dest.length === 0) return true; // universal
+  return r.dest.includes(dest);
+}
+
+function getBoostNote(r) {
+  const notes = [];
+  if (filters.area !== 'all' && r.area_boost && r.area_boost.includes(filters.area) && r.boost_note_area)
+    notes.push('📐 Площадь: ' + r.boost_note_area);
+  if (filters.loc !== 'all' && r.loc_boost && r.loc_boost.includes(filters.loc) && r.boost_note_loc)
+    notes.push('📍 Расположение: ' + r.boost_note_loc);
+  if (filters.hist !== 'all' && r.hist_boost && r.hist_boost.includes(filters.hist) && r.boost_note_hist)
+    notes.push('🏭 История: ' + r.boost_note_hist);
+  return notes;
+}
+
+function getBoostScore(r) {
+  let s = 0;
+  if (filters.area !== 'all' && r.area_boost && r.area_boost.includes(filters.area)) s++;
+  if (filters.loc !== 'all' && r.loc_boost && r.loc_boost.includes(filters.loc)) s++;
+  if (filters.hist !== 'all' && r.hist_boost && r.hist_boost.includes(filters.hist)) s++;
+  return s;
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function render() {
+  let data = RISKS.slice().filter(r => {
+    if (!isDestMatch(r, filters.dest)) return false;
+    if (filters.cat === 'top10') return r.top;
+    if (filters.cat !== 'all') return r.cat === filters.cat;
+    return true;
+  });
+
+  // sort
+  if (currentSort === 'boost') {
+    data.sort((a,b) => {
+      const bd = getBoostScore(b) - getBoostScore(a);
+      if (bd !== 0) return bd;
+      return probOrder[a.prob] - probOrder[b.prob];
+    });
+  } else if (currentSort === 'prob') {
+    data.sort((a,b) => probOrder[a.prob] - probOrder[b.prob]);
+  } else if (currentSort === 'cat') {
+    data.sort((a,b) => a.cat.localeCompare(b.cat));
+  } else {
+    data.sort((a,b) => a.id - b.id);
+  }
+
+  document.getElementById('t10banner').classList.toggle('show', filters.cat === 'top10');
+  document.getElementById('count-badge').textContent = `${data.length} риск${data.length===1?'':data.length<5?'а':'ов'}`;
+  document.getElementById('no-results').style.display = data.length ? 'none' : 'block';
+
+  // active summary
+  const activeParts = [];
+  if (filters.dest !== 'all') activeParts.push('Назначение: ' + destLabels[filters.dest]);
+  if (filters.area !== 'all') activeParts.push('Площадь: ' + areaLabels[filters.area]);
+  if (filters.loc  !== 'all') activeParts.push('Расположение: ' + locLabels[filters.loc]);
+  if (filters.hist !== 'all') activeParts.push('История: ' + histLabels[filters.hist]);
+  const summaryEl = document.getElementById('active-summary');
+  if (activeParts.length) {
+    summaryEl.classList.add('show');
+    document.getElementById('active-text').textContent = 'Фильтры: ' + activeParts.join(' · ');
+  } else {
+    summaryEl.classList.remove('show');
+  }
+
+  const tb = document.getElementById('tbody');
+  tb.innerHTML = '';
+  data.forEach(r => {
+    const boostNotes = getBoostNote(r);
+    const isElevated = boostNotes.length > 0;
+    const tr = document.createElement('tr');
+    tr.className = 'data-row' + (r.top ? ' top10' : '');
+
+    const tagsList = [];
+    if (r.dest && r.dest.length) r.dest.forEach(d => tagsList.push(`<span class="tag ${d}">${destLabels[d]}</span>`));
+    else tagsList.push('<span class="tag" style="opacity:.5">Все назначения</span>');
+
+    tr.innerHTML = `
+      <td style="color:var(--ink3);font-size:11px;font-family:var(--mono)">${r.top?'<span class="top10-star">★</span>':''}${r.id}</td>
+      <td>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+          <div>
+            <div class="risk-name">${r.name}${r.from_exp?'<span class="from-exp">из опыта</span>':''}${isElevated?'<span class="elevated-chip">↑ актуально</span>':''}</div>
+            <div class="risk-desc">${r.short}</div>
+          </div>
+          <div class="row-actions" onclick="event.stopPropagation()">
+            <button class="row-btn" onclick="openEditModal(${r.id})">✏ Изменить</button>
+            <button class="row-btn del" onclick="askDelete(${r.id})">✕ Удалить</button>
+          </div>
+        </div>
+      </td>
+      <td><span class="cat-badge cat-${r.cat}">${catLabels[r.cat]||r.cat}</span></td>
+      <td>${probPill(r.prob)}</td>`;
+
+    const expTr = document.createElement('tr');
+    expTr.className = 'exp-row';
+    const boostHtml = boostNotes.length
+      ? `<div class="boost-note">${boostNotes.join('<br>')}</div>`
+      : '';
+    expTr.innerHTML = `<td colspan="4"><div class="exp-content">
+      <div class="detail-grid">
+        <div class="detail-item"><div class="detail-label">Причина возникновения</div><div class="detail-val">${r.cause}</div></div>
+        <div class="detail-item"><div class="detail-label">Последствия для компании</div><div class="detail-val">${r.cons}</div></div>
+      </div>
+      ${boostHtml}
+      </div></td>`;
+
+    tr.onclick = () => expTr.classList.toggle('open');
+    tb.appendChild(tr);
+    tb.appendChild(expTr);
+  });
+}
+
+function probPill(p) {
+  const cls = p==='high'?'high':p==='mid'?'mid':'low';
+  const lbl = p==='high'?'Высокая':p==='mid'?'Средняя':'Низкая';
+  return `<span class="prob-pill ${cls}">${lbl}</span>`;
+}
+
+// ─── FILTER CONTROLS ─────────────────────────────────────────────────────────
+function setFilter(group, val, btn) {
+  filters[group] = val;
+  document.querySelectorAll(`[data-group="${group}"]`).forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  render();
+}
+
+function clearAllFilters() {
+  ['dest','area','loc','hist'].forEach(g => {
+    filters[g] = 'all';
+    document.querySelectorAll(`[data-group="${g}"]`).forEach(b => {
+      b.classList.remove('on');
+      if (b.dataset.val === 'all') b.classList.add('on');
+    });
+  });
+  render();
+}
+
+function sortBy(val) { currentSort = val; render(); }
+
+// ─── EDITOR ──────────────────────────────────────────────────────────────────
+let editingId = null;
+let pendingDeleteId = null;
+
+// Show/hide note fields when checkboxes change
+function setupNoteToggle(checkIds, noteGroupId) {
+  checkIds.forEach(id => {
+    document.getElementById(id).addEventListener('change', () => {
+      const any = checkIds.some(i => document.getElementById(i).checked);
+      document.getElementById(noteGroupId).style.display = any ? '' : 'none';
+    });
+  });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  setupNoteToggle(['fa-sm','fa-md','fa-lg','fa-xl'], 'fg-area-note');
+  setupNoteToggle(['fl-cen','fl-per','fl-sub'], 'fg-loc-note');
+  setupNoteToggle(['fh-ind','fh-res','fh-grn'], 'fg-hist-note');
+});
+
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Добавить риск';
+  clearForm();
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openEditModal(id) {
+  const r = RISKS.find(x => x.id === id);
+  if (!r) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Редактировать риск';
+  clearForm();
+  document.getElementById('f-name').value = r.name || '';
+  document.getElementById('f-short').value = r.short || '';
+  document.getElementById('f-cat').value = r.cat || 'grad';
+  document.getElementById('f-prob').value = r.prob || 'high';
+  document.getElementById('f-cause').value = r.cause || '';
+  document.getElementById('f-cons').value = r.cons || '';
+  document.getElementById('f-top').checked = !!r.top;
+  document.getElementById('f-exp').checked = !!r.from_exp;
+  // dest
+  ['mcd','com','mix'].forEach(v => {
+    document.getElementById(`fd-${v}`).checked = (r.dest || []).includes(v);
+  });
+  // area
+  ['sm','md','lg','xl'].forEach(v => {
+    document.getElementById(`fa-${v}`).checked = (r.area_boost || []).includes(v);
+  });
+  document.getElementById('f-area-note').value = r.boost_note_area || '';
+  const anyArea = (r.area_boost||[]).length > 0;
+  document.getElementById('fg-area-note').style.display = anyArea ? '' : 'none';
+  // loc
+  ['cen','per','sub'].forEach(v => {
+    document.getElementById(`fl-${v}`).checked = (r.loc_boost || []).includes(v);
+  });
+  document.getElementById('f-loc-note').value = r.boost_note_loc || '';
+  const anyLoc = (r.loc_boost||[]).length > 0;
+  document.getElementById('fg-loc-note').style.display = anyLoc ? '' : 'none';
+  // hist
+  ['ind','res','grn'].forEach(v => {
+    document.getElementById(`fh-${v}`).checked = (r.hist_boost || []).includes(v);
+  });
+  document.getElementById('f-hist-note').value = r.boost_note_hist || '';
+  const anyHist = (r.hist_boost||[]).length > 0;
+  document.getElementById('fg-hist-note').style.display = anyHist ? '' : 'none';
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function clearForm() {
+  ['f-name','f-short','f-cause','f-cons','f-area-note','f-loc-note','f-hist-note'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('f-cat').value = 'grad';
+  document.getElementById('f-prob').value = 'high';
+  document.getElementById('f-top').checked = false;
+  document.getElementById('f-exp').checked = false;
+  ['mcd','com','mix'].forEach(v => document.getElementById(`fd-${v}`).checked = false);
+  ['sm','md','lg','xl'].forEach(v => document.getElementById(`fa-${v}`).checked = false);
+  ['cen','per','sub'].forEach(v => document.getElementById(`fl-${v}`).checked = false);
+  ['ind','res','grn'].forEach(v => document.getElementById(`fh-${v}`).checked = false);
+  ['fg-area-note','fg-loc-note','fg-hist-note'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  editingId = null;
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function saveRisk() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { document.getElementById('f-name').focus(); showToast('Введите название риска'); return; }
+
+  const dest = ['mcd','com','mix'].filter(v => document.getElementById(`fd-${v}`).checked);
+  const area_boost = ['sm','md','lg','xl'].filter(v => document.getElementById(`fa-${v}`).checked);
+  const loc_boost  = ['cen','per','sub'].filter(v => document.getElementById(`fl-${v}`).checked);
+  const hist_boost = ['ind','res','grn'].filter(v => document.getElementById(`fh-${v}`).checked);
+
+  const obj = {
+    id: editingId !== null ? editingId : (Math.max(0, ...RISKS.map(r=>r.id)) + 1),
+    cat: document.getElementById('f-cat').value,
+    prob: document.getElementById('f-prob').value,
+    top: document.getElementById('f-top').checked,
+    from_exp: document.getElementById('f-exp').checked,
+    name,
+    short:  document.getElementById('f-short').value.trim(),
+    cause:  document.getElementById('f-cause').value.trim(),
+    cons:   document.getElementById('f-cons').value.trim(),
+    dest, area_boost, loc_boost, hist_boost,
+    boost_note_area: area_boost.length ? document.getElementById('f-area-note').value.trim() : '',
+    boost_note_loc:  loc_boost.length  ? document.getElementById('f-loc-note').value.trim()  : '',
+    boost_note_hist: hist_boost.length ? document.getElementById('f-hist-note').value.trim() : '',
+  };
+
+  if (editingId !== null) {
+    const idx = RISKS.findIndex(r => r.id === editingId);
+    if (idx !== -1) RISKS[idx] = obj;
+    showToast('Риск обновлён');
+  } else {
+    RISKS.push(obj);
+    showToast('Риск добавлен');
+  }
+
+  closeModal();
+  render();
+}
+
+function askDelete(id) {
+  pendingDeleteId = id;
+  const r = RISKS.find(x => x.id === id);
+  document.getElementById('confirm-text').textContent = `«${r ? r.name : id}» — удалить безвозвратно?`;
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+function closeConfirm() {
+  document.getElementById('confirm-overlay').classList.remove('open');
+  pendingDeleteId = null;
+}
+function confirmDelete() {
+  if (pendingDeleteId === null) return;
+  const idx = RISKS.findIndex(r => r.id === pendingDeleteId);
+  if (idx !== -1) RISKS.splice(idx, 1);
+  closeConfirm();
+  render();
+  showToast('Риск удалён');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ─── EXPORT ──────────────────────────────────────────────────────────────────
+function exportHTML() {
+  // Serialize current RISKS array back into the HTML source
+  const src = document.documentElement.outerHTML;
+  const risksJson = JSON.stringify(RISKS, null, 2);
+  // Replace the RISKS array in the source
+  const updated = src.replace(
+    /const RISKS = \[[\s\S]*?\];(\s*\/\/ ─── STATE)/,
+    `const RISKS = ${risksJson};\n$1`
+  );
+  const blob = new Blob([updated], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'risk_register_v2.html';
+  a.click();
+  showToast('Файл скачан с изменениями');
+}
+
+render();
+</script>
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2 id="modal-title">Добавить риск</h2>
+    <div class="form-grid">
+
+      <div class="form-group full">
+        <label class="form-label">Название риска *</label>
+        <input class="form-input" id="f-name" placeholder="Краткое название риска" maxlength="120">
+      </div>
+
+      <div class="form-group full">
+        <label class="form-label">Описание (короткое)</label>
+        <textarea class="form-textarea" id="f-short" placeholder="Одно-два предложения — суть проблемы"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Категория *</label>
+        <select class="form-select" id="f-cat">
+          <option value="grad">Градостроительные</option>
+          <option value="jur">Юридические</option>
+          <option value="zem">Земельно-правовые</option>
+          <option value="inf">Инфраструктурные</option>
+          <option value="soc">Социальные</option>
+          <option value="eco">Экологические</option>
+          <option value="ryn">Рыночные</option>
+          <option value="ops">Операционные</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Вероятность *</label>
+        <select class="form-select" id="f-prob">
+          <option value="high">Высокая</option>
+          <option value="mid">Средняя</option>
+          <option value="low">Низкая</option>
+        </select>
+      </div>
+
+      <div class="form-group full">
+        <label class="form-label">Причина возникновения</label>
+        <textarea class="form-textarea" id="f-cause" placeholder="Почему этот риск возникает"></textarea>
+      </div>
+
+      <div class="form-group full">
+        <label class="form-label">Последствия для компании</label>
+        <textarea class="form-textarea" id="f-cons" placeholder="Финансовые, временные, репутационные последствия"></textarea>
+      </div>
+
+      <div class="form-group full">
+        <label class="form-label">Назначение (оставьте пустым — для всех)</label>
+        <div class="form-checkbox-group">
+          <label class="form-check-label"><input type="checkbox" id="fd-mcd" value="mcd"> МКД</label>
+          <label class="form-check-label"><input type="checkbox" id="fd-com" value="com"> Коммерция</label>
+          <label class="form-check-label"><input type="checkbox" id="fd-mix" value="mix"> МКД + коммерция</label>
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label class="form-label">Площадь участка — риск возрастает при</label>
+        <div class="form-checkbox-group">
+          <label class="form-check-label"><input type="checkbox" id="fa-sm" value="sm"> &lt; 0.5 га</label>
+          <label class="form-check-label"><input type="checkbox" id="fa-md" value="md"> 0.5–2 га</label>
+          <label class="form-check-label"><input type="checkbox" id="fa-lg" value="lg"> 2–10 га</label>
+          <label class="form-check-label"><input type="checkbox" id="fa-xl" value="xl"> &gt; 10 га</label>
+        </div>
+      </div>
+      <div class="form-group full" id="fg-area-note" style="display:none">
+        <label class="form-label">Пояснение: почему возрастает при данной площади</label>
+        <input class="form-input" id="f-area-note" placeholder="Напр.: Крупные участки чаще требуют ППТ">
+      </div>
+
+      <div class="form-group full">
+        <label class="form-label">Расположение — риск возрастает при</label>
+        <div class="form-checkbox-group">
+          <label class="form-check-label"><input type="checkbox" id="fl-cen" value="cen"> Центр</label>
+          <label class="form-check-label"><input type="checkbox" id="fl-per" value="per"> Периферия</label>
+          <label class="form-check-label"><input type="checkbox" id="fl-sub" value="sub"> Пригород</label>
+        </div>
+      </div>
+      <div class="form-group full" id="fg-loc-note" style="display:none">
+        <label class="form-label">Пояснение: почему возрастает для данного расположения</label>
+        <input class="form-input" id="f-loc-note" placeholder="Напр.: В центре гражданская активность выше">
+      </div>
+
+      <div class="form-group full">
+        <label class="form-label">История участка — риск возрастает при</label>
+        <div class="form-checkbox-group">
+          <label class="form-check-label"><input type="checkbox" id="fh-ind" value="ind"> Промышленная</label>
+          <label class="form-check-label"><input type="checkbox" id="fh-res" value="res"> Жилая (ветхое)</label>
+          <label class="form-check-label"><input type="checkbox" id="fh-grn" value="grn"> Greenfield</label>
+        </div>
+      </div>
+      <div class="form-group full" id="fg-hist-note" style="display:none">
+        <label class="form-label">Пояснение: почему возрастает для данной истории</label>
+        <input class="form-input" id="f-hist-note" placeholder="Напр.: Промзоны содержат бесхозные сети">
+      </div>
+
+      <div class="form-group full" style="display:flex;align-items:center;gap:8px">
+        <label class="form-check-label" style="border-radius:var(--r)">
+          <input type="checkbox" id="f-top"> ★ Включить в Топ-10 критичных рисков
+        </label>
+        <label class="form-check-label" style="border-radius:var(--r)">
+          <input type="checkbox" id="f-exp"> Из опыта
+        </label>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Отмена</button>
+      <button class="btn-save" onclick="saveRisk()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <h3>Удалить риск?</h3>
+    <p id="confirm-text">Это действие нельзя отменить.</p>
+    <div class="confirm-actions">
+      <button class="btn-cancel" onclick="closeConfirm()">Отмена</button>
+      <button class="btn-confirm-del" onclick="confirmDelete()">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+</body>
+</html>
